@@ -8,6 +8,7 @@ import {
     getIsShowingWithoutId
 } from '../reducers/project-state';
 import {setProjectTitle} from '../reducers/project-title';
+import {t} from './academycode/textes.mjs';
 
 const messages = defineMessages({
     defaultProjectTitle: {
@@ -48,7 +49,7 @@ const TitledHOC = function (WrappedComponent) {
         handleReceivedProjectTitle (requestedTitle) {
             let newTitle = requestedTitle;
             if (newTitle === null || typeof newTitle === 'undefined') {
-                newTitle = this.props.intl.formatMessage(messages.defaultProjectTitle);
+                newTitle = t('titreProjet'); // fr « Mon projet », en « My project » (textes.mjs)
             }
             this.props.onChangedProjectTitle(newTitle);
             return newTitle;
