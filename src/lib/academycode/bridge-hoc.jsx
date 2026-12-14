@@ -5,6 +5,7 @@ import VM from 'scratch-vm';
 
 import {getIsShowingProject} from '../../reducers/project-state';
 import AutoSaver from './autosave.js';
+import {t} from './textes.mjs';
 import {
     lessonId, isChallenge, fetchProject, putProject, fetchConsignes, mysteryId, fetchMystery, NETWORK_MESSAGE,
     comparedMysteryId, fetchMysteryConfig, restartProject
@@ -138,7 +139,7 @@ const BridgeHOC = function (WrappedComponent) {
             this.compare = this.lesson ? comparedMysteryId() : null;
             // Défi : la mission est écrite sur la page ; la bulle fermée laisse voir toute la palette.
             this.challenge = isChallenge(this.lesson);
-            this.retour = this.challenge ? 'Retour au défi' : 'Retour à la leçon';
+            this.retour = this.challenge ? t('retourDefi') : t('retourLecon');
             // Sans plein écran possible (navigateur, ou iframe sans allowfullscreen) : pas de bouton qui ne fait rien.
             this.pleinEcran = pleinEcranDisponible(document);
             this.started = false;
@@ -216,7 +217,7 @@ const BridgeHOC = function (WrappedComponent) {
                 if (projet) {
                     await this.props.vm.loadProject(projet.buffer);
                     // Projet de départ d'un défi : rien n'a été « rechargé », on ne dit rien.
-                    if (!projet.depart) this.setState({message: 'Ton projet a été rechargé.'});
+                    if (!projet.depart) this.setState({message: t('projetRechargeOk')});
                 }
             } catch (error) {
                 this.setState({message: error.message});
@@ -242,7 +243,7 @@ const BridgeHOC = function (WrappedComponent) {
             const data = await putProject(this.lesson, blob, verify);
             // Succès : on efface un éventuel message de coupure réseau, sinon l'enfant
             // continue de lire « la connexion est coupée » alors que tout est sauvegardé.
-            this.setState({message: 'Projet sauvegardé.', busy: false});
+            this.setState({message: t('sauvegarde'), busy: false});
             return data;
         }
 
@@ -348,13 +349,13 @@ const BridgeHOC = function (WrappedComponent) {
             this.setState({
                 fullscreen,
                 message: sorti && !this.state.termine ?
-                    'Tu es revenu à la leçon. Clique sur « Plein écran » pour agrandir à nouveau.' :
+                    t('revenu') :
                     this.state.message
             });
         }
 
         async handleVerify () {
-            this.setState({busy: true, message: 'Vérification en cours…', comportement: '', conforme: null});
+            this.setState({busy: true, message: t('verifEnCours'), comportement: '', conforme: null});
             try {
                 this.verifying = true;
                 const data = await this.saver.flush(true);
@@ -362,11 +363,11 @@ const BridgeHOC = function (WrappedComponent) {
                     this.setState({busy: false, message: data.message, termine: Boolean(data.completed)});
                     return;
                 }
-                this.setState({message: `Structure : ${data.message}`, comportement: 'Comportement : test en cours…'});
+                this.setState({message: t('structure', {message: data.message}), comportement: t('comportementEnCours')});
                 const {texte, conforme} = await this.comportement();
                 this.setState({
                     busy: false,
-                    comportement: `Comportement : ${texte}`,
+                    comportement: t('comportement', {texte}),
                     conforme,
                     termine: Boolean(data.completed)
                 });
@@ -395,8 +396,7 @@ const BridgeHOC = function (WrappedComponent) {
                 return {texte: messageComportement(resultat, config), conforme: resultat.verdict === 'conforme'};
             } catch (error) {
                 return {
-                    texte: 'vérification impossible pour l’instant. Ce n’est pas forcément une erreur de ton jeu : ' +
-                        'compare-le toi-même à la machine.',
+                    texte: t('verifImpossibleMaintenant'),
                     conforme: false
                 };
             }
@@ -405,7 +405,7 @@ const BridgeHOC = function (WrappedComponent) {
         // Défi : repartir du projet de départ, après confirmation. L'auto-sauvegarde est arrêtée et attendue d'abord,
         // pour qu'aucune sauvegarde de l'ancien travail n'arrive après le remplacement.
         async handleRestart () {
-            this.setState({confirmer: false, busy: true, message: 'On repart du projet de départ…'});
+            this.setState({confirmer: false, busy: true, message: t('repartEnCours')});
             this.saver.stop();
             try {
                 if (this.saver.inFlight) await this.saver.inFlight.catch(() => {});
@@ -453,7 +453,7 @@ const BridgeHOC = function (WrappedComponent) {
                                     style={this.vert() ? BUTTON_SUITE : BUTTON_SUITE_NEUTRE}
                                     onClick={this.handleSuite}
                                 >
-                                    {this.challenge ? 'Voir ma preuve' : 'Continuer la leçon'}
+                                    {this.challenge ? t('voirPreuve') : t('continuerLecon')}
                                 </button>
                             )}
                         </div>
@@ -461,43 +461,42 @@ const BridgeHOC = function (WrappedComponent) {
                     {this.challenge && this.state.confirmer && (
                         <div
                             role="alertdialog"
-                            aria-label="Repartir du projet de départ"
+                            aria-label={t('repartirAria')}
                             style={NOTICE_STYLE(false)}
                         >
-                            <strong>{'Repartir du projet de départ ?'}</strong>
+                            <strong>{t('repartirTitre')}</strong>
                             <p style={{margin: '4px 0 8px'}}>
-                                {'Le travail enregistré pour ce défi sera remplacé par le projet de départ. ' +
-                                 'Tes défis réussis et tes preuves ne changent pas.'}
+                                {t('repartirCorps')}
                             </p>
                             <button
                                 style={{...BUTTON_SUITE, marginTop: 0, marginRight: 6}}
                                 onClick={this.handleRestart}
                             >
-                                {'Oui, remplacer mon travail'}
+                                {t('repartirOui')}
                             </button>
                             <button
                                 style={{...BUTTON_STYLE, borderColor: '#d9d9d9'}}
                                 onClick={this.handleRestartCancel}
                             >
-                                {'Annuler'}
+                                {t('annuler')}
                             </button>
                         </div>
                     )}
                     {this.lesson && this.state.consignes && this.state.panneau && (
                         <div
-                            aria-label="Consignes"
+                            aria-label={t('consignes')}
                             id="academycode-consignes"
                             role="region"
                             style={this.stylePanneau()}
                             onKeyDown={this.handleClavier}
                         >
                             <div
-                                aria-label="Déplacer les consignes (souris, doigt ou flèches du clavier)"
+                                aria-label={t('deplacerAria')}
                                 data-panneau-bandeau
                                 role="button"
                                 style={this.state.bandeauFocus ? BANDEAU_FOCUS_STYLE : BANDEAU_STYLE}
                                 tabIndex={0}
-                                title="Glisse ce bandeau pour déplacer les consignes"
+                                title={t('deplacerTitre')}
                                 onBlur={this.handleBandeauBlur}
                                 onFocus={this.handleBandeauFocus}
                                 onLostPointerCapture={this.handleLacher}
@@ -506,9 +505,9 @@ const BridgeHOC = function (WrappedComponent) {
                                 onPointerUp={this.handleLacher}
                             >
                                 <span aria-hidden="true">{'⠿'}</span>
-                                <span>{'Consignes'}</span>
+                                <span>{t('consignes')}</span>
                                 <button
-                                    aria-label="Fermer les consignes"
+                                    aria-label={t('fermerAria')}
                                     style={FERMER_STYLE}
                                     onClick={this.handleFermer}
                                 >{'×'}</button>
@@ -539,14 +538,14 @@ const BridgeHOC = function (WrappedComponent) {
                                 style={BUTTON_STYLE}
                                 onClick={this.handleVerify}
                             >
-                                {'Vérifier mon projet'}
+                                {t('verifier')}
                             </button>
                             {this.pleinEcran && (
                                 <button
                                     style={BUTTON_SECONDAIRE}
                                     onClick={this.handleFullscreen}
                                 >
-                                    {this.state.fullscreen ? this.retour : 'Plein écran'}
+                                    {this.state.fullscreen ? this.retour : t('pleinEcran')}
                                 </button>
                             )}
                             {this.challenge && (
@@ -555,7 +554,7 @@ const BridgeHOC = function (WrappedComponent) {
                                     style={BUTTON_SECONDAIRE}
                                     onClick={this.handleRestartAsk}
                                 >
-                                    {'Repartir du départ'}
+                                    {t('repartir')}
                                 </button>
                             )}
                             {this.state.consignes && (
@@ -566,7 +565,7 @@ const BridgeHOC = function (WrappedComponent) {
                                     style={BUTTON_SECONDAIRE}
                                     onClick={this.handlePanneau}
                                 >
-                                    {this.state.panneau ? 'Cacher les consignes' : 'Voir les consignes'}
+                                    {this.state.panneau ? t('cacher') : t('voir')}
                                 </button>
                             )}
 

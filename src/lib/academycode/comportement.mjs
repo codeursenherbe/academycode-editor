@@ -15,6 +15,7 @@
  * Ce que cela prouve : pour CES situations, le jeu réagit comme la machine. Pas qu'il est correct en général.
  */
 import VM from 'scratch-vm';
+import {t} from './textes.mjs';
 
 const IMAGE_MS = 1000 / 30;
 
@@ -50,8 +51,8 @@ const plusFrequent = liste => {
  */
 const raisonVariable = (trouvees, nom) => {
     if (trouvees.length === 1) return null;
-    if (trouvees.length === 0) return `le test ne trouve pas de variable « ${nom} » dans ton jeu`;
-    return `ton jeu a plusieurs variables « ${nom} », le test ne sait pas laquelle suivre`;
+    if (trouvees.length === 0) return t('raisonVarAbsente', {nom});
+    return t('raisonVarMultiple', {nom});
 };
 
 /**
@@ -67,7 +68,7 @@ export const observer = async (projet, config, storage) => {
     try {
         await vm.loadProject(projet);
     } catch (e) {
-        return {impossible: 'ton projet ne s’est pas chargé pour le test'};
+        return {impossible: t('raisonProjetCharge')};
     }
     const rt = vm.runtime;
     const noms = {score: config.variables?.score ?? 'score', niveau: config.variables?.niveau ?? 'niveau'};
@@ -132,7 +133,7 @@ export const observer = async (projet, config, storage) => {
         }
         return {depart, table};
     } catch (e) {
-        return {impossible: 'le test a pris trop de temps'};
+        return {impossible: t('raisonTropLong')};
     } finally {
         Date.now = vraiNow;
         rt.removeListener('targetWasCreated', pousser);
@@ -140,9 +141,7 @@ export const observer = async (projet, config, storage) => {
     }
 };
 
-const RAISON_NIVEAU_FIGE = 'ton niveau ne change jamais pendant le test, quel que soit le score donné ; ' +
-    'peut-être que ton jeu ne démarre pas au drapeau vert, ou qu’il ne change de niveau qu’au moment où tu marques ' +
-    'un point, et ce test ne peut pas le voir';
+const RAISON_NIVEAU_FIGE = t('raisonNiveauFige');
 
 /**
  * Compare le jeu de l'enfant à la machine, score par score.
@@ -152,14 +151,14 @@ const RAISON_NIVEAU_FIGE = 'ton niveau ne change jamais pendant le test, quel qu
  */
 export const comparer = (machine, enfant) => {
     if (enfant.impossible) return {verdict: 'impossible', raison: enfant.impossible, manque: enfant.manque};
-    if (machine.impossible) return {verdict: 'impossible', raison: 'la machine mystère ne s’est pas laissée observer'};
+    if (machine.impossible) return {verdict: 'impossible', raison: t('raisonMachine')};
     const machineMonte = machine.table.some(l => l.niveau > 1);
     // Un niveau qui ne bouge jamais quand on impose un score : on ne peut pas savoir pourquoi, on ne conclut pas.
     if (machineMonte && enfant.table.every(l => l.niveau === 1)) {
         return {verdict: 'impossible', raison: RAISON_NIVEAU_FIGE};
     }
     if (enfant.table.every(l => l.pas.length === 0)) {
-        return {verdict: 'impossible', raison: 'rien ne tombe dans ton jeu pendant le test'};
+        return {verdict: 'impossible', raison: t('raisonRienNeTombe')};
     }
     // La remise à « niveau 1 » avant chaque score masquerait un jeu qui démarre à un autre niveau (vu en simulation).
     if (machine.depart !== enfant.depart) {
@@ -177,7 +176,7 @@ export const comparer = (machine, enfant) => {
         }
     }
     if (enfant.table.some(l => l.pas.length === 0)) {
-        const raison = 'pour certains scores, rien ne tombait dans ton jeu au moment de la mesure';
+        const raison = t('raisonCertains');
         return {verdict: 'impossible', raison};
     }
     return {verdict: 'conforme'};
@@ -193,33 +192,16 @@ export const message = (resultat, config) => {
     if (resultat.verdict === 'conforme') {
         const min = Math.min(...config.scores);
         const max = Math.max(...config.scores);
-        return `Pour les ${config.scores.length} situations testées (des scores de ${min} à ${max}), ` +
-            'ton jeu réagit comme la machine mystère : mêmes niveaux, même vitesse. ' +
-            'Le test ne couvre pas tout, mais ta règle tient.';
+        return t('conforme', {n: config.scores.length, min, max});
     }
     if (resultat.verdict === 'impossible' && resultat.manque) {
         // La leçon demande ce nom : ici, ce n'est pas « peut-être une erreur », c'est ce qui manque pour comparer.
-        return `Vérification impossible : ${resultat.raison}. C’est sous ce nom exact que le test la compare à la ` +
-            'machine : vérifie son nom, ou crée-la.';
+        return t('impossibleManque', {raison: resultat.raison});
     }
-    if (resultat.verdict === 'impossible') {
-        return `Vérification impossible : ${resultat.raison}. ` +
-            'Ce n’est pas forcément une erreur de ton jeu : compare-le toi-même à la machine.';
-    }
+    if (resultat.verdict === 'impossible') return t('impossible', {raison: resultat.raison});
     const {score, quoi, machine, enfant} = resultat.ecart;
-    if (quoi === 'depart') {
-        return `Juste après le drapeau vert, ton jeu affiche le niveau ${enfant} ; la machine, le niveau ${machine}. ` +
-            'Compare-les au tout début de la partie.';
-    }
-    if ((config.caches ?? []).includes(score)) {
-        return 'Pour les scores que tu as sans doute essayés, ton jeu et la machine sont d’accord. ' +
-            `Mais pour un score plus grand, ${quoi === 'niveau' ? 'le niveau' : 'la vitesse'} n’est pas la même. ` +
-            'Essaie d’aller plus loin avec la machine.';
-    }
-    if (quoi === 'niveau') {
-        return `Avec un score de ${score}, ton jeu affiche le niveau ${enfant} ; la machine, le niveau ${machine}. ` +
-            'Compare-les à ce score-là.';
-    }
-    return `Avec un score de ${score}, ton météore descend de ${enfant} pas par image ; ` +
-        `celui de la machine, de ${machine}. Compare-les à ce score-là.`;
+    if (quoi === 'depart') return t('ecartDepart', {enfant, machine});
+    if ((config.caches ?? []).includes(score)) return t(quoi === 'niveau' ? 'ecartCacheNiveau' : 'ecartCacheVitesse');
+    if (quoi === 'niveau') return t('ecartNiveau', {score, enfant, machine});
+    return t('ecartPas', {score, enfant, machine});
 };

@@ -1,4 +1,6 @@
-export const NETWORK_MESSAGE = 'La connexion est coupée, on réessaie tout seul. Ton travail reste là.';
+import {t} from './textes.mjs';
+
+export const NETWORK_MESSAGE = t('reseau');
 
 /**
  * Identifiant de la leçon, passé par la page AcademyCode : /editeur/index.html?lecon=12
@@ -42,7 +44,7 @@ export const comparedMysteryId = () => {
  */
 export const fetchMysteryConfig = async id => {
     const response = await fetch(`/scratch-mysteres/${id}.json`, {credentials: 'same-origin'});
-    if (!response.ok) throw new Error('La vérification du comportement n’est pas disponible.');
+    if (!response.ok) throw new Error(t('verifIndispo'));
     return response.json();
 };
 
@@ -52,7 +54,7 @@ export const fetchMysteryConfig = async id => {
  */
 export const fetchMystery = async id => {
     const response = await fetch(`/scratch-mysteres/${id}.sb3`, {credentials: 'same-origin'});
-    if (!response.ok) throw new Error('La machine mystère ne s’est pas chargée. Recharge la page.');
+    if (!response.ok) throw new Error(t('machineCharge'));
     return response.arrayBuffer();
 };
 
@@ -73,7 +75,7 @@ export const xsrfToken = () => {
 export const fetchProject = async id => {
     const response = await fetch(projectUrl(id), {credentials: 'same-origin', cache: 'no-store'});
     if (response.status === 204 || response.status === 404) return null;
-    if (!response.ok) throw new Error('Le projet n\'a pas pu être rechargé.');
+    if (!response.ok) throw new Error(t('projetRecharge'));
     return {
         buffer: await response.arrayBuffer(),
         depart: response.headers.get('X-AcademyCode-Depart') === '1'
@@ -151,7 +153,7 @@ export const restartProject = async id => {
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-        throw new Error(data.message || 'On n’a pas pu repartir du projet de départ. Ton travail n’a pas changé.');
+        throw new Error(data.message || t('repartirImpossible'));
     }
     return data;
 };
