@@ -31,6 +31,7 @@ const BAR_STYLE = {
     alignItems: 'center',
     font: '600 14px sans-serif'
 };
+const MESSAGE_PASSAGER_MS = 5000;
 // Le message de vérification : vert quand la leçon est validée, neutre sinon.
 const NOTICE_STYLE = reussi => ({
     position: 'fixed',
@@ -189,7 +190,18 @@ const BridgeHOC = function (WrappedComponent) {
             this.handleRestart = this.handleRestart.bind(this);
         }
 
-        componentDidUpdate () {
+        componentDidUpdate (prevProps, prevState) {
+            // « rechargé » et « sauvegardé » s'effacent : ils couvraient la scène.
+            // Une erreur, un résultat de vérification ou le bouton « continuer » restent.
+            if (prevState.message !== this.state.message) {
+                clearTimeout(this.effacement);
+                const passager = this.state.message;
+                if ([t('projetRechargeOk'), t('sauvegarde')].includes(passager)) {
+                    this.effacement = setTimeout(() => this.setState(etat => (
+                        etat.message === passager && !etat.termine && !etat.comportement ? {message: ''} : null
+                    )), MESSAGE_PASSAGER_MS);
+                }
+            }
             if (this.mystery && !this.started && this.props.ready) {
                 this.started = true;
                 fetchMystery(this.mystery)
@@ -203,6 +215,7 @@ const BridgeHOC = function (WrappedComponent) {
         }
 
         componentWillUnmount () {
+            clearTimeout(this.effacement);
             this.saver.stop();
             for (const nom of EVENEMENTS) document.removeEventListener(nom, this.handleFullscreenChange);
             document.removeEventListener('visibilitychange', this.handleHidden);
