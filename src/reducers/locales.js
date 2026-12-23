@@ -1,7 +1,11 @@
 import {addLocaleData} from 'react-intl';
 
 import {localeData, isRtl} from 'scratch-l10n';
-import editorMessages from 'scratch-l10n/locales/editor-msgs';
+import scratchMessages from 'scratch-l10n/locales/editor-msgs';
+
+import messagesFr from '../lib/academycode/messages-fr.mjs';
+
+const editorMessages = {...scratchMessages, fr: {...scratchMessages.fr, ...messagesFr}};
 
 addLocaleData(localeData);
 

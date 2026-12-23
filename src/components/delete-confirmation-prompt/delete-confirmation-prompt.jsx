@@ -47,19 +47,22 @@ const messages = defineMessages({
 });
 
 const modalWidth = 300;
+// AcademyCode : hauteur réservée pour que « oui / non » reste entier dans un cadre peu haut (portable 1366 × 768).
+const modalHeight = 200;
 const calculateModalPosition = (relativeElemRef, modalPosition) => {
     const refPosition = relativeElemRef.getBoundingClientRect();
+    const top = Math.max(0, Math.min(refPosition.top - refPosition.height, window.innerHeight - modalHeight));
 
     if (modalPosition === 'left') {
         return {
-            top: refPosition.top - refPosition.height,
+            top,
             left: refPosition.left - modalWidth - 25
         };
     }
 
     if (modalPosition === 'right') {
         return {
-            top: refPosition.top - refPosition.height,
+            top,
             left: refPosition.right + 25
         };
     }
